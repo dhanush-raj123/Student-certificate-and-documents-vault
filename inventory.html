@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CertInventory – Inventory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f4f7fb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar {
+            background: #1e3a8a;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            padding: 0.5rem 0;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+        .nav-links a:hover {
+            border-bottom-color: #fbbf24;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            flex: 1;
+            width: 100%;
+        }
+        h1 {
+            color: #1e3a8a;
+            margin-bottom: 2rem;
+            border-left: 6px solid #1e3a8a;
+            padding-left: 1rem;
+        }
+        .empty-state {
+            background: white;
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            color: #64748b;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+        .empty-state a {
+            color: #1e3a8a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -2px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            color: #1e3a8a;
+            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+            word-break: break-word;
+        }
+        .card .description {
+            color: #475569;
+            margin-bottom: 1rem;
+            flex: 1;
+        }
+        .card .meta {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+        }
+        .card .file-name {
+            background: #f1f5f9;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 0.85rem;
+            margin-bottom: 1.2rem;
+            color: #334155;
+            word-break: break-all;
+        }
+        .card-actions {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: auto;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+        .btn-view {
+            background: #1e3a8a;
+            color: white;
+        }
+        .btn-view:hover {
+            background: #2563eb;
+        }
+        .btn-delete {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">📁 CertInventory</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="inventory.html">Inventory</a>
+            <a href="add.html">Add Certification</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Your Certifications</h1>
+        <div id="inventoryContainer"></div>
+    </div>
+
+    <footer>
+        <p>© 2026 CertInventory – Local certification manager</p>
+    </footer>
+
+    <script>
+        (function() {
+            const container = document.getElementById('inventoryContainer');
+
+            function loadCerts() {
+                const certs = JSON.parse(localStorage.getItem('certs') || '[]');
+                if (certs.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <p>📭 No certifications yet.</p>
+                            <p><a href="add.html">Add your first certification</a></p>
+                        </div>
+                    `;
+                    return;
+                }
+
+            // Helper to convert base64 to Blob and open
+            function openPDF(base64Data, fileName) {
+                try {
+                    // Decode base64 (remove potential data URL prefix)
+                    const base64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+                    const byteCharacters = atob(base64);
+                    const byteNumbers = new Array(byteCharacters.length);
+                    for (let i = 0; i < byteCharacters.length; i++) {
+                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                    }
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const blob = new Blob([byteArray], { type: 'application/pdf' });
+                    const url = URL.createObjectURL(blob);
+                    window.open(url, '_blank');
+                    // Clean up object URL after a delay
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (e) {
+                    alert('Could not open PDF. File may be corrupted.');
+                    console.error(e);
+                }
+            }
+
+                // Build cards
+                let html = '<div class="card-grid">';
+                certs.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(cert => {
+                    html += `
+                        <div class="card" data-id="${cert.id}">
+                            <h3>${escapeHtml(cert.title)}</h3>
+                            <div class="description">${escapeHtml(cert.description) || '—'}</div>
+                            <div class="meta">Issued: ${escapeHtml(cert.date) || 'Unknown'}</div>
+                            <div class="file-name">📄 ${escapeHtml(cert.fileName) || 'certificate.pdf'}</div>
+                            <div class="card-actions">
+                                <button class="btn btn-view" data-id="${cert.id}">View PDF</button>
+                                <button class="btn btn-delete" data-id="${cert.id}">Delete</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+
+                // Attach event listeners
+                container.querySelectorAll('.btn-view').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = btn.getAttribute('data-id');
+                        const cert = certs.find(c => c.id == id);
+                        if (cert && cert.fileData) {
+                            openPDF(cert.fileData, cert.fileName);
+                        } else {
+                            alert('PDF data not found.');
+                        }
+                    });
+                });
+
+                container.querySelectorAll('.btn-delete').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = btn.getAttribute('data-id');
+                        if (confirm('Delete this certification?')) {
+                            const updatedCerts = certs.filter(c => c.id != id);
+                            localStorage.setItem('certs', JSON.stringify(updatedCerts));
+                            loadCerts(); // refresh
+                        }
+                    });
+                });
+            }
+
+            // Simple escape for XSS safety
+            function escapeHtml(unsafe) {
+                if (!unsafe) return '';
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            loadCerts();
+        })();
+    </script>
+</body>
+</html>
